@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android", "web"],
+  "apple": {
+    "modules": ["ExpoProgressSliderModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.progressslider.ExpoProgressSliderModule"]
+  }
+}
