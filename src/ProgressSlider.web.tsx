@@ -128,9 +128,9 @@ export default function ProgressSliderWeb(props: ProgressSliderProps) {
     }
 
     const events = new ProgressSliderEvents(
-      (v: number) => propsRef.current.onSlidingStart?.({ nativeEvent: { value: v } }),
-      (v: number) => propsRef.current.onValueChange?.({ nativeEvent: { value: v } }),
-      (v: number) => propsRef.current.onSlidingComplete?.({ nativeEvent: { value: v } }),
+      (v: number) => propsRef.current.onSlidingStart?.(v),
+      (v: number) => propsRef.current.onValueChange?.(v),
+      (v: number) => propsRef.current.onSlidingComplete?.(v),
       () => instances.current!.invalidate(),
     );
 

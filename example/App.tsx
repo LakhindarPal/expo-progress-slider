@@ -22,7 +22,7 @@ export default function App() {
             <Text style={[styles.groupHeader, themeStyles.text]}>Default</Text>
             <ProgressSlider
               value={value1}
-              onValueChange={({ nativeEvent }) => setValue1(nativeEvent.value)}
+              onValueChange={setValue1}
               maximumValue={1}
               style={styles.slider}
             />
@@ -33,7 +33,7 @@ export default function App() {
             <Text style={[styles.groupHeader, themeStyles.text]}>Secondary Value</Text>
             <ProgressSlider
               value={value2}
-              onValueChange={({ nativeEvent }) => setValue2(nativeEvent.value)}
+              onValueChange={setValue2}
               secondaryValue={0.7}
               maximumValue={1}
               style={styles.slider}
@@ -45,7 +45,7 @@ export default function App() {
             <ProgressSlider
               value={value3}
               secondaryValue={0.7}
-              onValueChange={({ nativeEvent }) => setValue3(nativeEvent.value)}
+              onValueChange={setValue3}
               maximumValue={1}
               color="#fc0d00ff"
               secondaryColor="#f77c76ff"
@@ -59,7 +59,7 @@ export default function App() {
             <Text style={[styles.groupHeader, themeStyles.text]}>Stepped (0 to 100, step 10)</Text>
             <ProgressSlider
               value={value4}
-              onValueChange={({ nativeEvent }) => setValue4(nativeEvent.value)}
+              onValueChange={setValue4}
               minimumValue={0}
               maximumValue={100}
               step={10}
@@ -73,22 +73,54 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: { fontSize: 30, margin: 20, fontWeight: "bold" },
-  group: { margin: 20, borderRadius: 10, padding: 20 },
-  groupHeader: { fontSize: 18, marginBottom: 15, fontWeight: "600" },
-  slider: { width: "100%" },
-  valueText: { marginTop: 15, fontSize: 16, textAlign: "center" },
+  container: {
+    flex: 1,
+  },
+  header: {
+    fontSize: 30,
+    margin: 20,
+    fontWeight: "bold",
+  },
+  group: {
+    margin: 20,
+    borderRadius: 10,
+    padding: 20,
+  },
+  groupHeader: {
+    fontSize: 18,
+    marginBottom: 15,
+    fontWeight: "600",
+  },
+  slider: {
+    width: "100%",
+  },
+  valueText: {
+    marginTop: 15,
+    fontSize: 16,
+    textAlign: "center",
+  },
 });
 
 const lightStyles = StyleSheet.create({
-  container: { backgroundColor: "#f5f5f5" },
-  group: { backgroundColor: "#ffffff" },
-  text: { color: "#000000" },
+  container: {
+    backgroundColor: "#f5f5f5",
+  },
+  group: {
+    backgroundColor: "#ffffff",
+  },
+  text: {
+    color: "#000000",
+  },
 });
 
 const darkStyles = StyleSheet.create({
-  container: { backgroundColor: "#121212" },
-  group: { backgroundColor: "#1e1e1e" },
-  text: { color: "#ffffff" },
+  container: {
+    backgroundColor: "#121212",
+  },
+  group: {
+    backgroundColor: "#1e1e1e",
+  },
+  text: {
+    color: "#ffffff",
+  },
 });

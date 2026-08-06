@@ -14,9 +14,9 @@ export interface ProgressSliderProps {
 
   step?: number;
 
-  onSlidingStart?: (event: { nativeEvent: { value: number } }) => void;
-  onValueChange?: (event: { nativeEvent: { value: number } }) => void;
-  onSlidingComplete?: (event: { nativeEvent: { value: number } }) => void;
+  onSlidingStart?: (value: number) => void;
+  onValueChange?: (value: number) => void;
+  onSlidingComplete?: (value: number) => void;
 
   style?: StyleProp<ViewStyle>;
 }

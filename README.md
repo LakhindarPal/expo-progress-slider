@@ -1,6 +1,19 @@
 # Expo Progress Slider
 
+[![npm version](https://img.shields.io/npm/v/expo-progress-slider.svg?style=flat-square)](https://www.npmjs.com/package/expo-progress-slider)
+[![npm downloads](https://img.shields.io/npm/dm/expo-progress-slider.svg?style=flat-square)](https://www.npmjs.com/package/expo-progress-slider)
+[![license](https://img.shields.io/github/license/LakhindarPal/expo-progress-slider.svg?style=flat-square)](https://github.com/LakhindarPal/expo-progress-slider/blob/main/LICENSE)
+[![platform](https://img.shields.io/badge/platform-iOS%20%7C%20Android%20%7C%20Web-blue.svg?style=flat-square)](https://github.com/LakhindarPal/expo-progress-slider)
+
 A performant, cross-platform, native progress slider for React Native and Expo. It provides a truly native experience on iOS and Android while offering identical functionality on the Web.
+
+## Features
+
+- **Native Performance**: Built using SwiftUI (iOS), Jetpack Compose (Android), and HTML5 Canvas (Web).
+- **Smooth Dragging**: Encapsulated local dragging state prevents slider snapping when bound to async playback timers.
+- **Secondary Progress**: Native support for secondary progress indicators (e.g., media buffering).
+- **Stepped Snapping & Haptics**: Snap to step increments with native haptic feedback on gesture interaction.
+- **Accessible**: Full native screen reader support (VoiceOver, TalkBack) and Web ARIA attributes.
 
 ## Installation
 
@@ -46,6 +59,19 @@ const styles = StyleSheet.create({
 });
 ```
 
+### Media Player Integration
+
+Because callbacks deliver raw numbers and dragging state is encapsulated, integrating with media players (like `react-native-track-player` or `expo-audio`) is completely smooth without needing extra local state:
+
+```tsx
+<ProgressSlider
+  value={position}
+  maximumValue={duration}
+  secondaryValue={bufferedPosition}
+  onValueChange={(val) => TrackPlayer.seekTo(val)}
+/>
+```
+
 ## API Reference
 
 ### Props
@@ -80,3 +106,7 @@ graph LR
     Core -.-> Gestures[Native Gesture Handler]
     Gestures -.-> Events[React Callbacks]
 ```
+
+## License
+
+MIT © [Lakhindar Pal](https://github.com/LakhindarPal)
