@@ -10,145 +10,109 @@ import { ProgressSliderLayout } from "./web/ProgressSliderLayout";
 import { ProgressSliderModel, ProgressSliderDisplayState } from "./web/ProgressSliderModel";
 import { ProgressSliderRenderer } from "./web/ProgressSliderRenderer";
 
-export default function ProgressSliderWeb(props: ProgressSliderProps) {
+interface ProgressSliderWebInstance {
+  model: ProgressSliderModel;
+  displayState: ProgressSliderDisplayState;
+  layout: ProgressSliderLayout;
+  gesture?: ProgressSliderGesture;
+  accessibility?: ProgressSliderAccessibility;
+  resizeObserver?: ResizeObserver;
+  animationFrameId: number | null;
+  invalidate: () => void;
+}
+
+export default function ProgressSliderWeb(props: ProgressSliderProps): React.JSX.Element {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const propsRef = React.useRef(props);
-  propsRef.current = props;
+  const propsRef = React.useRef<ProgressSliderProps>(props);
+  const instanceRef = React.useRef<ProgressSliderWebInstance | null>(null);
 
-  const instances = React.useRef<{
-    model: ProgressSliderModel;
-    displayState: ProgressSliderDisplayState;
-    layout: ProgressSliderLayout;
-    gesture?: ProgressSliderGesture;
-    accessibility?: ProgressSliderAccessibility;
-    resizeObserver?: ResizeObserver;
-    animationFrameId?: number | null;
-    invalidate: () => void;
-  } | null>(null);
+  React.useEffect(() => {
+    propsRef.current = props;
+  });
 
-  if (!instances.current) {
-    instances.current = {
+  React.useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      return;
+    }
+
+    const instance: ProgressSliderWebInstance = {
       model: new ProgressSliderModel(),
       displayState: new ProgressSliderDisplayState(),
       layout: new ProgressSliderLayout(),
+      animationFrameId: null,
       invalidate: () => {},
     };
-  }
+    const { model, displayState, layout } = instance;
 
-  const { model, displayState, layout } = instances.current;
-
-  const paint = React.useCallback(() => {
-    instances.current!.animationFrameId = null;
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      return;
-    }
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return;
-    }
-
-    if (!displayState.isDragging && displayState.animationTarget !== displayState.displayValue) {
-      const elapsed = performance.now() - displayState.animationStartTime;
-      const duration = ProgressSliderDefaults.AnimationDuration;
-
-      if (elapsed >= duration) {
-        displayState.displayValue = displayState.animationTarget;
-      } else {
-        const t = elapsed / duration;
-        const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-        displayState.displayValue =
-          displayState.animationStartValue +
-          (displayState.animationTarget - displayState.animationStartValue) * ease;
-
-        instances.current!.invalidate();
+    const paint = () => {
+      instance.animationFrameId = null;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        return;
       }
-    }
 
-    const isDark =
-      typeof window !== "undefined" &&
-      window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    layout.update(
-      canvas.width / (window.devicePixelRatio || 1),
-      canvas.height / (window.devicePixelRatio || 1),
-      model,
-      displayState,
-    );
-    ProgressSliderRenderer.draw(ctx, model, displayState, layout, isDark);
-  }, []);
+      if (!displayState.isDragging && displayState.animationTarget !== displayState.displayValue) {
+        if (prefersReducedMotion) {
+          displayState.displayValue = displayState.animationTarget;
+        } else {
+          const elapsed = performance.now() - displayState.animationStartTime;
+          const duration = ProgressSliderDefaults.AnimationDuration;
 
-  React.useEffect(() => {
-    instances.current!.invalidate = () => {
-      if (instances.current!.animationFrameId == null) {
-        instances.current!.animationFrameId = requestAnimationFrame(paint);
+          if (elapsed >= duration) {
+            displayState.displayValue = displayState.animationTarget;
+          } else {
+            const t = elapsed / duration;
+            const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+            displayState.displayValue =
+              displayState.animationStartValue +
+              (displayState.animationTarget - displayState.animationStartValue) * ease;
+
+            instance.invalidate();
+          }
+        }
+      }
+
+      const isDark =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.width / dpr;
+      const height = canvas.height / dpr;
+      layout.update(width, height, model, displayState);
+      ProgressSliderRenderer.draw(ctx, model, layout, isDark, width, height);
+    };
+
+    instance.invalidate = () => {
+      if (instance.animationFrameId === null) {
+        instance.animationFrameId = requestAnimationFrame(paint);
       }
     };
-  }, [paint]);
-
-  React.useEffect(() => {
-    model.value = props.value;
-    model.secondaryValue = props.secondaryValue ?? 0;
-    model.minimum = props.minimumValue ?? 0;
-    model.maximum = props.maximumValue ?? 1;
-    model.step = props.step ?? 0;
-    model.color = props.color;
-    model.secondaryColor = props.secondaryColor;
-    model.backgroundColor = props.backgroundColor;
-    model.thumbColor = props.thumbColor;
-
-    if (!displayState.isDragging && displayState.animationTarget !== model.value) {
-      displayState.animationTarget = model.value;
-      displayState.animationStartValue = displayState.displayValue;
-      displayState.animationStartTime = performance.now();
-    } else if (displayState.isDragging) {
-      displayState.animationTarget = model.value;
-    }
-
-    instances.current!.invalidate();
-    instances.current!.accessibility?.updateAria();
-  }, [
-    props.value,
-    props.secondaryValue,
-    props.minimumValue,
-    props.maximumValue,
-    props.step,
-    props.color,
-    props.secondaryColor,
-    props.backgroundColor,
-    props.thumbColor,
-  ]);
-
-  React.useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      return;
-    }
 
     const events = new ProgressSliderEvents(
       (v: number) => propsRef.current.onSlidingStart?.(v),
       (v: number) => propsRef.current.onValueChange?.(v),
       (v: number) => propsRef.current.onSlidingComplete?.(v),
-      () => instances.current!.invalidate(),
+      () => instance.invalidate(),
     );
 
-    instances.current!.gesture = new ProgressSliderGesture(canvas, model, displayState, events);
-    instances.current!.gesture.attach();
+    instance.gesture = new ProgressSliderGesture(canvas, model, displayState, events);
+    instance.gesture.attach();
 
-    instances.current!.accessibility = new ProgressSliderAccessibility(
-      canvas,
-      model,
-      displayState,
-      events,
-    );
-    instances.current!.accessibility.attach();
-    instances.current!.accessibility.updateAria();
+    instance.accessibility = new ProgressSliderAccessibility(canvas, model, displayState, events);
+    instance.accessibility.attach();
+    instance.accessibility.updateAria();
 
-    const dpr = window.devicePixelRatio || 1;
     const resizeObserver = new ResizeObserver((entries) => {
       if (entries.length > 0) {
+        const dpr = window.devicePixelRatio || 1;
         const rect = entries[0].contentRect;
         canvas.width = rect.width * dpr;
         canvas.height = rect.height * dpr;
@@ -156,33 +120,85 @@ export default function ProgressSliderWeb(props: ProgressSliderProps) {
         if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
-        instances.current!.invalidate();
+        instance.invalidate();
       }
     });
     resizeObserver.observe(canvas);
-    instances.current!.resizeObserver = resizeObserver;
+    instance.resizeObserver = resizeObserver;
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleDarkChange = () => instances.current!.invalidate();
+    const handleDarkChange = () => instance.invalidate();
     mediaQuery.addEventListener("change", handleDarkChange);
 
-    instances.current!.invalidate();
+    instanceRef.current = instance;
+    instance.invalidate();
 
     return () => {
-      if (instances.current!.animationFrameId != null) {
-        cancelAnimationFrame(instances.current!.animationFrameId);
+      if (instance.animationFrameId !== null) {
+        cancelAnimationFrame(instance.animationFrameId);
       }
-      instances.current!.gesture?.detach();
-      instances.current!.accessibility?.detach();
-      instances.current!.resizeObserver?.disconnect();
+      instance.gesture?.detach();
+      instance.accessibility?.detach();
+      instance.resizeObserver?.disconnect();
       mediaQuery.removeEventListener("change", handleDarkChange);
+      instanceRef.current = null;
     };
   }, []);
 
-  const touchHeight = Math.max(
-    ProgressSliderDefaults.TouchTarget,
-    ProgressSliderDefaults.ThumbDiameter,
-  );
+  React.useEffect(() => {
+    const instance = instanceRef.current;
+    if (!instance) {
+      return;
+    }
+
+    const { model, displayState } = instance;
+    model.value = props.value ?? 0;
+    model.secondaryValue = props.secondaryValue ?? 0;
+    model.minimum = props.minimumValue ?? 0;
+    model.maximum = props.maximumValue ?? 1;
+    model.step = props.step ?? 0;
+    model.trackHeight = Math.max(0, props.trackHeight ?? ProgressSliderDefaults.TrackHeight);
+    model.thumbRadius = Math.max(0, props.thumbRadius ?? ProgressSliderDefaults.ThumbDiameter / 2);
+    model.disabled = props.disabled ?? false;
+    model.color = props.color;
+    model.secondaryColor = props.secondaryColor;
+    model.backgroundColor = props.backgroundColor;
+    model.thumbColor = props.thumbColor;
+
+    if (model.disabled && displayState.isDragging) {
+      displayState.isDragging = false;
+      propsRef.current.onSlidingComplete?.(displayState.displayValue);
+      displayState.displayValue = model.value;
+      displayState.animationTarget = model.value;
+    } else if (!displayState.isDragging && displayState.animationTarget !== model.value) {
+      displayState.animationTarget = model.value;
+      displayState.animationStartValue = displayState.displayValue;
+      displayState.animationStartTime = performance.now();
+    } else if (displayState.isDragging) {
+      displayState.animationTarget = model.value;
+    }
+
+    instance.invalidate();
+    instance.accessibility?.updateAria();
+  }, [
+    props.value,
+    props.secondaryValue,
+    props.minimumValue,
+    props.maximumValue,
+    props.step,
+    props.trackHeight,
+    props.thumbRadius,
+    props.disabled,
+    props.color,
+    props.secondaryColor,
+    props.backgroundColor,
+    props.thumbColor,
+  ]);
+
+  const trackHeight = Math.max(0, props.trackHeight ?? ProgressSliderDefaults.TrackHeight);
+  const thumbDiameter =
+    Math.max(0, props.thumbRadius ?? ProgressSliderDefaults.ThumbDiameter / 2) * 2;
+  const touchHeight = Math.max(ProgressSliderDefaults.TouchTarget, thumbDiameter, trackHeight);
 
   return (
     <View style={[{ height: touchHeight, width: "100%" }, props.style]}>
@@ -192,7 +208,8 @@ export default function ProgressSliderWeb(props: ProgressSliderProps) {
           width: "100%",
           height: "100%",
           display: "block",
-          cursor: "pointer",
+          cursor: props.disabled ? "not-allowed" : "pointer",
+          opacity: props.disabled ? ProgressSliderDefaults.DisabledOpacity : 1,
           touchAction: "pan-y",
         }}
       />

@@ -1,6 +1,5 @@
 package expo.modules.progressslider
 
-import android.graphics.Color
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -11,24 +10,40 @@ class ExpoProgressSliderModule : Module() {
         View(ExpoProgressSliderView::class) {
             Events("onSlidingStart", "onValueChange", "onSlidingComplete")
 
-            Prop("value") { view: ExpoProgressSliderView, value: Double ->
+            Prop("value", 0.0) { view: ExpoProgressSliderView, value: Double ->
                 view.model.value = value
             }
 
-            Prop("secondaryValue") { view: ExpoProgressSliderView, secondaryValue: Double ->
+            Prop("secondaryValue", 0.0) { view: ExpoProgressSliderView, secondaryValue: Double ->
                 view.model.secondaryValue = secondaryValue
             }
 
-            Prop("minimumValue") { view: ExpoProgressSliderView, minimumValue: Double ->
+            Prop("minimumValue", 0.0) { view: ExpoProgressSliderView, minimumValue: Double ->
                 view.model.minimum = minimumValue
             }
 
-            Prop("maximumValue") { view: ExpoProgressSliderView, maximumValue: Double ->
+            Prop("maximumValue", 1.0) { view: ExpoProgressSliderView, maximumValue: Double ->
                 view.model.maximum = maximumValue
             }
 
-            Prop("step") { view: ExpoProgressSliderView, step: Double ->
+            Prop("step", 0.0) { view: ExpoProgressSliderView, step: Double ->
                 view.model.step = step
+            }
+
+            Prop("trackHeight", ProgressSliderDefaults.TrackHeight.toDouble()) {
+                view: ExpoProgressSliderView,
+                trackHeight: Double ->
+                view.model.trackHeight = maxOf(0f, trackHeight.toFloat())
+            }
+
+            Prop("thumbRadius", (ProgressSliderDefaults.ThumbDiameter / 2f).toDouble()) {
+                view: ExpoProgressSliderView,
+                thumbRadius: Double ->
+                view.model.thumbRadius = maxOf(0f, thumbRadius.toFloat())
+            }
+
+            Prop("disabled", false) { view: ExpoProgressSliderView, disabled: Boolean ->
+                view.model.disabled = disabled
             }
 
             Prop("color") { view: ExpoProgressSliderView, color: Int? ->

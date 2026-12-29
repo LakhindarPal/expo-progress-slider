@@ -3,8 +3,5 @@ export const ProgressSliderDefaults = {
   ThumbDiameter: 20,
   TouchTarget: 48,
   AnimationDuration: 150,
-  BufferedOpacity: 0.3,
-  BackgroundOpacity: 0.3,
-  CornerRadius: 2,
-  MinimumDragDistance: 0,
-};
+  DisabledOpacity: 0.4,
+} as const;

@@ -1,24 +1,23 @@
 import { ColorValue, processColor } from "react-native";
 
-import { ProgressSliderDefaults } from "./ProgressSliderDefaults";
 import { ProgressSliderLayout } from "./ProgressSliderLayout";
-import { ProgressSliderDisplayState, ProgressSliderModel } from "./ProgressSliderModel";
+import { ProgressSliderModel } from "./ProgressSliderModel";
 
 export class ProgressSliderRenderer {
   static draw(
     ctx: CanvasRenderingContext2D,
     model: ProgressSliderModel,
-    displayState: ProgressSliderDisplayState,
     layout: ProgressSliderLayout,
     isDark: boolean,
+    width: number,
+    height: number,
   ) {
-    const { width, height } = layout.touchBounds;
     ctx.clearRect(0, 0, width, height);
 
     this.drawTrack(ctx, layout, model, isDark);
     this.drawSecondary(ctx, layout, model, isDark);
-    this.drawPrimary(ctx, layout, model, isDark);
-    this.drawThumb(ctx, layout, model, isDark);
+    this.drawPrimary(ctx, layout, model);
+    this.drawThumb(ctx, layout, model);
   }
 
   private static drawTrack(
@@ -71,7 +70,6 @@ export class ProgressSliderRenderer {
     ctx: CanvasRenderingContext2D,
     layout: ProgressSliderLayout,
     model: ProgressSliderModel,
-    isDark: boolean,
   ) {
     if (layout.primaryRect.width <= 0) {
       return;
@@ -95,13 +93,15 @@ export class ProgressSliderRenderer {
     ctx: CanvasRenderingContext2D,
     layout: ProgressSliderLayout,
     model: ProgressSliderModel,
-    isDark: boolean,
   ) {
-    const { ThumbDiameter } = ProgressSliderDefaults;
-    const color = this.getColor(model.thumbColor, "#FFFFFF");
+    const thumbDiameter = Math.max(0, model.thumbRadius) * 2;
+    if (thumbDiameter <= 0) {
+      return;
+    }
+    const color = this.getColor(model.thumbColor ?? model.color, "#FFFFFF");
 
     ctx.beginPath();
-    ctx.arc(layout.thumbCenter.x, layout.thumbCenter.y, ThumbDiameter / 2, 0, 2 * Math.PI);
+    ctx.arc(layout.thumbCenter.x, layout.thumbCenter.y, thumbDiameter / 2, 0, 2 * Math.PI);
     ctx.fillStyle = color;
     ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
     ctx.shadowBlur = 6;

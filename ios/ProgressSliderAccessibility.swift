@@ -7,12 +7,23 @@ struct ProgressSliderAccessibility: ViewModifier {
   let events: ProgressSliderEvents
   
   func body(content: Content) -> some View {
+    let isRangeValid = model.maximum > model.minimum
+    let range = isRangeValid ? (model.maximum - model.minimum) : 1.0
+    let upper = isRangeValid ? model.maximum : model.minimum + 1.0
+    let step = model.step > 0 ? min(model.step, range) : max(range / 100.0, 0.0001)
+    let clampedValue = ProgressSliderMath.clamp(
+      value: displayState.displayValue,
+      minimum: model.minimum,
+      maximum: upper
+    )
+
     content
       .accessibilityRepresentation {
         Slider(
           value: Binding(
-            get: { displayState.displayValue },
+            get: { clampedValue },
             set: { newValue in
+              guard !model.disabled, isRangeValid else { return }
               let steppedValue = ProgressSliderMath.clamp(
                   value: ProgressSliderMath.roundToStep(value: newValue, minimum: model.minimum, step: model.step),
                   minimum: model.minimum,
@@ -25,9 +36,10 @@ struct ProgressSliderAccessibility: ViewModifier {
               }
             }
           ),
-          in: model.minimum...model.maximum,
-          step: model.step > 0 ? model.step : 0.0001
+          in: model.minimum...upper,
+          step: step
         )
+        .disabled(model.disabled || !isRangeValid)
       }
   }
 }

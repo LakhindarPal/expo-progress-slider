@@ -8,7 +8,6 @@
     "moduleResolution": "bundler",
     "module": "esnext",
     "moduleDetection": "force",
-    "esModuleInterop": true,
     "sourceMap": true,
     "declaration": true,
     "declarationMap": true,

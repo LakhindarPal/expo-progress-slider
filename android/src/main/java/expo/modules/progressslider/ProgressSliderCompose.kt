@@ -11,11 +11,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 
@@ -25,7 +26,7 @@ fun ProgressSlider(
     displayState: ProgressSliderDisplayState,
     onSlidingStart: ((Double) -> Unit)?,
     onValueChange: ((Double) -> Unit)?,
-    onSlidingComplete: ((Double) -> Unit)?
+    onSlidingComplete: ((Double) -> Unit)?,
 ) {
     val layout = remember { ProgressSliderLayout() }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -37,53 +38,71 @@ fun ProgressSlider(
         }
     }
 
-    val animatedValue by animateFloatAsState(
-        targetValue = displayState.displayValue.toFloat(),
-        animationSpec = tween(durationMillis = if (displayState.isDragging) 0 else ProgressSliderDefaults.AnimationDuration),
-        label = "thumb_progress"
-    )
+    val animatedValue by
+        animateFloatAsState(
+            targetValue = displayState.displayValue.toFloat(),
+            animationSpec =
+                tween(
+                    durationMillis =
+                        if (displayState.isDragging) 0 else ProgressSliderDefaults.AnimationDuration
+                ),
+            label = "thumb_progress",
+        )
 
-    val renderState = ProgressSliderDisplayState().apply {
-        this.displayValue = animatedValue.toDouble()
-    }
+    val renderState = remember { ProgressSliderDisplayState() }
 
     val primaryColor = MaterialTheme.colorScheme.primary
     val density = androidx.compose.ui.platform.LocalDensity.current
 
-    val touchHeight = max(ProgressSliderDefaults.TouchTarget, ProgressSliderDefaults.ThumbDiameter)
-    val trackHeightPx = with(density) { ProgressSliderDefaults.TrackHeight.dp.toPx() }
-    val thumbDiameterPx = with(density) { ProgressSliderDefaults.ThumbDiameter.dp.toPx() }
+    val trackHeightDp = max(0f, model.trackHeight)
+    val thumbDiameterDp = max(0f, model.thumbRadius) * 2f
+    val touchHeight = max(ProgressSliderDefaults.TouchTarget, max(thumbDiameterDp, trackHeightDp))
+    val trackHeightPx = with(density) { trackHeightDp.dp.toPx() }
+    val thumbDiameterPx = with(density) { thumbDiameterDp.dp.toPx() }
 
-    val events = remember(onSlidingStart, onValueChange, onSlidingComplete) {
-        ProgressSliderEvents(
-            onSlidingStart = onSlidingStart,
-            onValueChange = onValueChange,
-            onSlidingComplete = onSlidingComplete
-        )
+    val events =
+        remember(onSlidingStart, onValueChange, onSlidingComplete) {
+            ProgressSliderEvents(
+                onSlidingStart = onSlidingStart,
+                onValueChange = onValueChange,
+                onSlidingComplete = onSlidingComplete,
+            )
+        }
+
+    LaunchedEffect(model.disabled) {
+        if (model.disabled && displayState.isDragging) {
+            displayState.isDragging = false
+            events.emitSlidingComplete(displayState.displayValue)
+            displayState.displayValue = model.value
+        }
     }
 
     Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(touchHeight.dp)
-            .pointerInput(Unit) {
-                detectSliderDragGestures(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(touchHeight.dp)
+                .graphicsLayer {
+                    alpha = if (model.disabled) ProgressSliderDefaults.DisabledOpacity else 1f
+                }
+                .pointerInput(model.disabled, thumbDiameterPx) {
+                    detectSliderDragGestures(
+                        model = model,
+                        displayState = displayState,
+                        events = events,
+                        thumbDiameterPx = thumbDiameterPx,
+                        isRtl = isRtl,
+                        onHapticFeedback = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        },
+                    )
+                }
+                .progressSliderAccessibility(
                     model = model,
                     displayState = displayState,
                     events = events,
-                    thumbDiameterPx = thumbDiameterPx,
-                    isRtl = isRtl,
-                    onHapticFeedback = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
                 )
-            }
-            .progressSliderAccessibility(
-                model = model,
-                displayState = displayState,
-                events = events
-            )
     ) {
+        renderState.displayValue = animatedValue.toDouble()
         layout.update(
             width = size.width,
             height = size.height,
@@ -91,7 +110,7 @@ fun ProgressSlider(
             displayState = renderState,
             trackHeight = trackHeightPx,
             thumbDiameter = thumbDiameterPx,
-            isRtl = isRtl
+            isRtl = isRtl,
         )
 
         ProgressSliderRenderer.draw(
@@ -100,7 +119,7 @@ fun ProgressSlider(
             layout = layout,
             trackHeightPx = trackHeightPx,
             thumbDiameterPx = thumbDiameterPx,
-            primaryColor = primaryColor
+            primaryColor = primaryColor,
         )
     }
 }

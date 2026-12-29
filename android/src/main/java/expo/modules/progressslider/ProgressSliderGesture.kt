@@ -12,10 +12,11 @@ suspend fun PointerInputScope.detectSliderDragGestures(
     events: ProgressSliderEvents,
     thumbDiameterPx: Float,
     isRtl: Boolean,
-    onHapticFeedback: () -> Unit
+    onHapticFeedback: () -> Unit,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        if (model.disabled) return@awaitEachGesture
         if (!displayState.isDragging) {
             displayState.isDragging = true
             events.emitSlidingStart(displayState.displayValue)
@@ -29,7 +30,7 @@ suspend fun PointerInputScope.detectSliderDragGestures(
             thumbDiameterPx = thumbDiameterPx,
             isRtl = isRtl,
             onHapticFeedback = onHapticFeedback,
-            events = events
+            events = events,
         )
 
         down.consume()
@@ -38,6 +39,10 @@ suspend fun PointerInputScope.detectSliderDragGestures(
             val event = awaitPointerEvent(PointerEventPass.Main)
             val changes = event.changes
             val change = changes.firstOrNull()
+
+            if (model.disabled) {
+                break
+            }
 
             if (change != null && change.pressed) {
                 if (displayState.isDragging) {
@@ -49,7 +54,7 @@ suspend fun PointerInputScope.detectSliderDragGestures(
                         thumbDiameterPx = thumbDiameterPx,
                         isRtl = isRtl,
                         onHapticFeedback = onHapticFeedback,
-                        events = events
+                        events = events,
                     )
                 }
                 change.consume()
@@ -72,26 +77,29 @@ private fun updateValue(
     thumbDiameterPx: Float,
     isRtl: Boolean,
     onHapticFeedback: () -> Unit,
-    events: ProgressSliderEvents
+    events: ProgressSliderEvents,
 ) {
     val availableWidth = max(0f, width - thumbDiameterPx)
-    var fraction = if (availableWidth > 0f) {
-        (pointerPosition - thumbDiameterPx / 2f) / availableWidth
-    } else {
-        0f
-    }
+    var fraction =
+        if (availableWidth > 0f) {
+            (pointerPosition - thumbDiameterPx / 2f) / availableWidth
+        } else {
+            0f
+        }
 
     fraction = max(0f, kotlin.math.min(1f, fraction))
     if (isRtl) {
         fraction = 1f - fraction
     }
 
-    val rawValue = ProgressSliderMath.fractionToValue(fraction.toDouble(), model.minimum, model.maximum)
-    val steppedValue = ProgressSliderMath.clamp(
-        ProgressSliderMath.roundToStep(rawValue, model.minimum, model.step),
-        model.minimum,
-        model.maximum
-    )
+    val rawValue =
+        ProgressSliderMath.fractionToValue(fraction.toDouble(), model.minimum, model.maximum)
+    val steppedValue =
+        ProgressSliderMath.clamp(
+            ProgressSliderMath.roundToStep(rawValue, model.minimum, model.step),
+            model.minimum,
+            model.maximum,
+        )
 
     if (displayState.displayValue != steppedValue) {
         if (model.step > 0 && displayState.isDragging) {

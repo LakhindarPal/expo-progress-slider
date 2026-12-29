@@ -1,4 +1,3 @@
-import { ProgressSliderDefaults } from "./ProgressSliderDefaults";
 import { ProgressSliderEvents } from "./ProgressSliderEvents";
 import { ProgressSliderMath } from "./ProgressSliderMath";
 import { ProgressSliderDisplayState, ProgressSliderModel } from "./ProgressSliderModel";
@@ -41,6 +40,9 @@ export class ProgressSliderGesture {
   }
 
   private begin(clientX: number) {
+    if (this.model.disabled) {
+      return;
+    }
     if (!this.displayState.isDragging) {
       this.displayState.isDragging = true;
       this.events.emitSlidingStart(this.displayState.displayValue);
@@ -49,6 +51,10 @@ export class ProgressSliderGesture {
   }
 
   private move(clientX: number) {
+    if (this.model.disabled) {
+      this.end();
+      return;
+    }
     if (this.displayState.isDragging) {
       this.updateValue(clientX);
     }
@@ -68,7 +74,7 @@ export class ProgressSliderGesture {
     const rect = this.canvas.getBoundingClientRect();
     const localX = clientX - rect.left;
     const width = rect.width;
-    const thumbDiameter = ProgressSliderDefaults.ThumbDiameter;
+    const thumbDiameter = Math.max(0, this.model.thumbRadius) * 2;
 
     const availableWidth = Math.max(0, width - thumbDiameter);
     let fraction = availableWidth > 0 ? (localX - thumbDiameter / 2) / availableWidth : 0;
@@ -93,6 +99,9 @@ export class ProgressSliderGesture {
   }
 
   private onPointerDown(e: PointerEvent) {
+    if (this.model.disabled) {
+      return;
+    }
     if (e.isPrimary) {
       this.canvas.setPointerCapture(e.pointerId);
       this.begin(e.clientX);
@@ -107,7 +116,9 @@ export class ProgressSliderGesture {
 
   private onPointerUp(e: PointerEvent) {
     if (e.isPrimary) {
-      this.canvas.releasePointerCapture(e.pointerId);
+      if (this.canvas.hasPointerCapture(e.pointerId)) {
+        this.canvas.releasePointerCapture(e.pointerId);
+      }
       this.end();
     }
   }

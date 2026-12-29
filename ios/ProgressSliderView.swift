@@ -9,9 +9,13 @@ struct ProgressSliderView: View {
     var onSlidingComplete: ((Double) -> Void)?
     
     @Environment(\.layoutDirection) var layoutDirection
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     
     var body: some View {
         let isRTL = layoutDirection == .rightToLeft
+        let trackHeight = max(0, model.trackHeight)
+        let thumbDiameter = max(0, model.thumbRadius) * 2.0
+        let sliderHeight = max(ProgressSliderDefaults.TouchTarget, thumbDiameter, trackHeight)
         
         GeometryReader { geometry in
             let events = ProgressSliderEvents(
@@ -24,7 +28,7 @@ struct ProgressSliderView: View {
                 model: model,
                 displayState: displayState,
                 events: events,
-                thumbDiameter: ProgressSliderDefaults.ThumbDiameter,
+                thumbDiameter: thumbDiameter,
                 isRTL: isRTL
             )
             
@@ -47,20 +51,22 @@ struct ProgressSliderView: View {
                     height: size.height,
                     model: model,
                     displayState: displayState,
-                    trackHeight: ProgressSliderDefaults.TrackHeight,
-                    thumbDiameter: ProgressSliderDefaults.ThumbDiameter
+                    trackHeight: trackHeight,
+                    thumbDiameter: thumbDiameter
                 )
                 
                 ProgressSliderRenderer.draw(
                     context: &context,
                     model: model,
                     layout: layout,
-                    trackHeight: ProgressSliderDefaults.TrackHeight,
-                    thumbDiameter: ProgressSliderDefaults.ThumbDiameter
+                    trackHeight: trackHeight,
+                    thumbDiameter: thumbDiameter
                 )
             }
-            .frame(height: max(ProgressSliderDefaults.TouchTarget, ProgressSliderDefaults.ThumbDiameter))
+            .frame(height: sliderHeight)
             .contentShape(Rectangle())
+            .opacity(model.disabled ? ProgressSliderDefaults.DisabledOpacity : 1.0)
+            .allowsHitTesting(!model.disabled)
             .gesture(fullGesture)
             .progressSliderAccessibility(
                 model: model,
@@ -68,11 +74,22 @@ struct ProgressSliderView: View {
                 events: events
             )
         }
-        .frame(height: max(ProgressSliderDefaults.TouchTarget, ProgressSliderDefaults.ThumbDiameter))
+        .frame(height: sliderHeight)
+        .onReceive(model.$disabled) { isDisabled in
+            if isDisabled && displayState.isDragging {
+                displayState.isDragging = false
+                onSlidingComplete?(displayState.displayValue)
+                displayState.displayValue = model.value
+            }
+        }
         .onReceive(model.$value) { newValue in
             if !displayState.isDragging {
-                withAnimation(.linear(duration: ProgressSliderDefaults.AnimationDuration)) {
+                if reduceMotion {
                     displayState.displayValue = newValue
+                } else {
+                    withAnimation(.linear(duration: ProgressSliderDefaults.AnimationDuration)) {
+                        displayState.displayValue = newValue
+                    }
                 }
             }
         }

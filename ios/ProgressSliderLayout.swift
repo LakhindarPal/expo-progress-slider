@@ -6,8 +6,6 @@ struct ProgressSliderLayout {
     var secondaryRect: CGRect = .zero
     var primaryRect: CGRect = .zero
     var thumbCenter: CGPoint = .zero
-    var touchBounds: CGRect = .zero
-    var valueLabelPosition: CGPoint = .zero
 
     mutating func update(
         width: CGFloat,
@@ -46,9 +44,5 @@ struct ProgressSliderLayout {
         )
 
         thumbCenter = CGPoint(x: thumbX, y: centerY)
-        
-        touchBounds = CGRect(x: 0, y: 0, width: width, height: height)
-        
-        valueLabelPosition = CGPoint(x: thumbX, y: centerY - trackHeight - 16)
     }
 }

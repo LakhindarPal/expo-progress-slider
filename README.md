@@ -24,9 +24,9 @@ npx expo install expo-progress-slider
 ## Usage
 
 ```tsx
+import { ProgressSlider } from "expo-progress-slider";
 import React, { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { ProgressSlider } from "expo-progress-slider";
 
 export default function App() {
   const [progress, setProgress] = useState(0.25);
@@ -41,7 +41,9 @@ export default function App() {
         maximumValue={1}
         step={0.05} // Optional snapping
         secondaryValue={0.5} // Optional buffered progress indicator
-        color="#3498db" // Thumb and active track
+        trackHeight={4} // Optional track thickness
+        thumbRadius={10} // Optional thumb radius (0 to hide)
+        color="#3498db" // Active track (and thumb fallback)
         secondaryColor="#2980b9" // Buffered track
         backgroundColor="#bdc3c7" // Inactive track
         onValueChange={(val) => setProgress(val)}
@@ -72,31 +74,42 @@ Because callbacks deliver raw numbers and dragging state is encapsulated, integr
 />
 ```
 
+### Live Stream Integration
+
+For non-seekable live streams, pin the bar at the end and disable interaction. For DVR streams, pass the sliding window as `minimumValue` and `maximumValue`:
+
+```tsx
+<ProgressSlider value={1} maximumValue={1} disabled color="#e74c3c" />
+```
+
 ## API Reference
 
 ### Props
 
-| Prop                | Type                      | Default          | Description                                                                                                                                             |
-| ------------------- | ------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`             | `number`                  | **Required**     | The current value of the slider. The slider is a controlled component, meaning it won't update its internal playback state unless this prop is updated. |
-| `maximumValue`      | `number`                  | **Required**     | The maximum allowable value.                                                                                                                            |
-| `minimumValue`      | `number`                  | `0`              | The minimum allowable value.                                                                                                                            |
-| `secondaryValue`    | `number`                  | `0`              | The value of a secondary progress indicator, typically used to show buffering or background progress.                                                   |
-| `step`              | `number`                  | `0`              | The step interval. If `> 0`, the slider will snap to multiples of this value and emit haptic feedback (iOS/Android) while dragging.                     |
-| `color`             | `ColorValue`              | Platform Default | The color of the thumb and the primary active track.                                                                                                    |
-| `secondaryColor`    | `ColorValue`              | Platform Default | The color of the secondary track indicator.                                                                                                             |
-| `backgroundColor`   | `ColorValue`              | Platform Default | The color of the inactive background track.                                                                                                             |
-| `thumbColor`        | `ColorValue`              | Platform Default | The color of the thumb. Overrides the thumb color inherited from `color`.                                                                               |
-| `onSlidingStart`    | `(value: number) => void` | `undefined`      | Callback invoked when the user presses down to begin dragging.                                                                                          |
-| `onValueChange`     | `(value: number) => void` | `undefined`      | Callback invoked continuously as the user drags the slider.                                                                                             |
-| `onSlidingComplete` | `(value: number) => void` | `undefined`      | Callback invoked when the user lifts their finger. Use this to sync your final state.                                                                   |
+| Prop                | Type                      | Default          | Description                                                                                                                            |
+| ------------------- | ------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`             | `number`                  | `0`              | The current value of the slider. While dragging is active, internal drag state is used; on release the slider syncs back to this prop. |
+| `maximumValue`      | `number`                  | `1`              | The maximum allowable value.                                                                                                           |
+| `minimumValue`      | `number`                  | `0`              | The minimum allowable value.                                                                                                           |
+| `secondaryValue`    | `number`                  | `0`              | The value of a secondary progress indicator, typically used to show buffering or background progress.                                  |
+| `step`              | `number`                  | `0`              | The step interval. If `> 0`, the slider will snap to multiples of this value and emit haptic feedback (iOS/Android) while dragging.    |
+| `trackHeight`       | `number`                  | `4`              | The thickness of the progress bar track. Clamped to `>= 0`.                                                                            |
+| `thumbRadius`       | `number`                  | `10`             | The radius of the draggable thumb. Set to `0` to hide the thumb. Clamped to `>= 0`.                                                    |
+| `disabled`          | `boolean`                 | `false`          | Disables user interaction (touch, mouse, keyboard, and screen reader adjustments) and dims the slider.                                 |
+| `color`             | `ColorValue`              | Platform Default | The color of the primary active value track (also used for the thumb if `thumbColor` is not set).                                      |
+| `secondaryColor`    | `ColorValue`              | Platform Default | The color of the secondary (buffered) track indicator.                                                                                 |
+| `backgroundColor`   | `ColorValue`              | Platform Default | The color of the inactive background track.                                                                                            |
+| `thumbColor`        | `ColorValue`              | `color` / White  | The color of the thumb. Overrides the thumb color inherited from `color` (defaults to white if neither is set).                        |
+| `onSlidingStart`    | `(value: number) => void` | `undefined`      | Callback invoked when the user presses down to begin dragging.                                                                         |
+| `onValueChange`     | `(value: number) => void` | `undefined`      | Callback invoked continuously as the user drags the slider.                                                                            |
+| `onSlidingComplete` | `(value: number) => void` | `undefined`      | Callback invoked when the user lifts their finger. Use this to sync your final state.                                                  |
 
 ## Architecture
 
 This library is built with a deep focus on native performance and smooth interactions:
 
 - **No JS rendering overhead:** The UI is completely handled by SwiftUI on iOS, Jetpack Compose on Android, and HTML Canvas on the Web.
-- **Strictly controlled component:** The public API is highly predictable; the visual representation always mirrors your React state.
+- **Smooth drag state:** Local drag state keeps scrubbing responsive while syncing back to your React `value` prop on release.
 - **Accessible by default:** Implements native `Slider` semantics for screen readers (VoiceOver/TalkBack) and ARIA attributes for Web.
 
 ```mermaid

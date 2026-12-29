@@ -24,6 +24,7 @@ class ProgressSliderGesture {
     }
     
     func begin(location: CGPoint, width: CGFloat) {
+        if model.disabled { return }
         hapticGenerator.prepare()
         if !displayState.isDragging {
             displayState.isDragging = true
@@ -33,6 +34,10 @@ class ProgressSliderGesture {
     }
     
     func move(location: CGPoint, width: CGFloat) {
+        if model.disabled {
+            end()
+            return
+        }
         if displayState.isDragging {
             updateValue(location: location, width: width)
         }

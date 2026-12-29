@@ -14,13 +14,13 @@ plugins {
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 group = 'expo.modules.progressslider'
-version = '0.1.0'
+version = '0.2.0'
 
 android {
   namespace "expo.modules.progressslider"
   defaultConfig {
     versionCode 1
-    versionName "0.1.0"
+    versionName "0.2.0"
   }
   buildFeatures {
     compose true
@@ -34,4 +34,5 @@ dependencies {
   implementation 'androidx.compose.foundation:foundation-android:1.10.6'
   implementation 'androidx.compose.ui:ui-android:1.10.6'
   implementation 'androidx.compose.material3:material3-android:1.5.0-alpha17'
+  testImplementation 'junit:junit:4.13.2'
 }

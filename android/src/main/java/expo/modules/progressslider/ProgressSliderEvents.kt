@@ -3,7 +3,7 @@ package expo.modules.progressslider
 class ProgressSliderEvents(
     val onSlidingStart: ((Double) -> Unit)?,
     val onValueChange: ((Double) -> Unit)?,
-    val onSlidingComplete: ((Double) -> Unit)?
+    val onSlidingComplete: ((Double) -> Unit)?,
 ) {
     fun emitSlidingStart(value: Double) {
         onSlidingStart?.invoke(value)

@@ -37,6 +37,7 @@ struct ProgressSliderRenderer {
     }
 
     private static func drawThumb(context: inout GraphicsContext, layout: ProgressSliderLayout, model: ProgressSliderModel, thumbDiameter: CGFloat) {
+        if thumbDiameter <= 0 { return }
         let rect = CGRect(
             x: layout.thumbCenter.x - thumbDiameter / 2,
             y: layout.thumbCenter.y - thumbDiameter / 2,
@@ -44,7 +45,7 @@ struct ProgressSliderRenderer {
             height: thumbDiameter
         )
         let path = Path(ellipseIn: rect)
-        let color = model.thumbColor.map { Color(uiColor: $0) } ?? Color.white
+        let color = (model.thumbColor ?? model.color).map { Color(uiColor: $0) } ?? Color.white
 
         context.addFilter(.shadow(color: Color.black.opacity(0.25), radius: 3, x: 0, y: 2))
         context.addFilter(.shadow(color: Color.black.opacity(0.15), radius: 1, x: 0, y: 0))

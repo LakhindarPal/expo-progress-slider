@@ -46,12 +46,16 @@ export class ProgressSliderAccessibility {
     this.canvas.setAttribute("aria-valuemax", this.model.maximum.toString());
     this.canvas.setAttribute("aria-valuenow", this.displayState.displayValue.toString());
     this.canvas.setAttribute("aria-orientation", "horizontal");
-    this.canvas.setAttribute("aria-disabled", "false");
+    this.canvas.setAttribute("aria-disabled", String(this.model.disabled));
+    this.canvas.setAttribute("tabindex", this.model.disabled ? "-1" : "0");
 
     this.canvas.setAttribute("aria-valuetext", `${this.displayState.displayValue}`);
   }
 
   private onKeyDown(e: KeyboardEvent) {
+    if (this.model.disabled) {
+      return;
+    }
     let handled = false;
     let newValue = this.displayState.displayValue;
     const step =

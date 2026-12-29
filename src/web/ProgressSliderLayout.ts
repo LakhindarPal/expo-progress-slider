@@ -1,4 +1,3 @@
-import { ProgressSliderDefaults } from "./ProgressSliderDefaults";
 import { ProgressSliderMath } from "./ProgressSliderMath";
 import { ProgressSliderModel, ProgressSliderDisplayState } from "./ProgressSliderModel";
 
@@ -22,13 +21,6 @@ export class ProgressSliderLayout {
     width: 0,
     height: 0,
   };
-  touchBounds: { x: number; y: number; width: number; height: number } = {
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 0,
-  };
-  valueLabelPosition: { x: number; y: number } = { x: 0, y: 0 };
 
   update(
     width: number,
@@ -36,8 +28,8 @@ export class ProgressSliderLayout {
     model: ProgressSliderModel,
     displayState: ProgressSliderDisplayState,
   ) {
-    const trackHeight = ProgressSliderDefaults.TrackHeight;
-    const thumbDiameter = ProgressSliderDefaults.ThumbDiameter;
+    const trackHeight = Math.max(0, model.trackHeight);
+    const thumbDiameter = Math.max(0, model.thumbRadius) * 2;
 
     const centerY = height / 2;
 
@@ -80,14 +72,5 @@ export class ProgressSliderLayout {
       x: thumbX,
       y: centerY,
     };
-
-    this.touchBounds = {
-      x: 0,
-      y: 0,
-      width,
-      height,
-    };
-
-    this.valueLabelPosition = { x: thumbX, y: centerY - trackHeight - 16 };
   }
 }
