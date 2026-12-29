@@ -1,47 +1,37 @@
 #!/usr/bin/env bun
-import { spawn, spawnSync } from "child_process";
-import type { SpawnOptions } from "child_process";
-import fs from "fs";
-import os from "os";
-import path from "path";
+import { existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const projectPath: string = path.join(process.cwd(), "example", "android");
+const projectPath = path.join(process.cwd(), "example", "android");
 
-function openApp(command: string, args: string[], options: SpawnOptions = {}) {
-  const detached = options.detached ?? true;
-  const child = spawn(command, args, {
-    detached,
-    stdio: options.stdio ?? "ignore",
-  });
-
-  child.once("error", (error) => {
-    console.error(`Error: Failed to open Android Studio: ${error.message}`);
-    process.exit(1);
-  });
-
-  child.once("spawn", () => {
-    if (detached) {
-      child.unref();
+function openApp(command: string, args: string[], inheritStdio = false) {
+  try {
+    const proc = Bun.spawn([command, ...args], {
+      stdin: inheritStdio ? "inherit" : "ignore",
+      stdout: inheritStdio ? "inherit" : "ignore",
+      stderr: inheritStdio ? "inherit" : "ignore",
+    });
+    if (!inheritStdio) {
+      proc.unref();
     }
-  });
+  } catch (error) {
+    console.error(`Error: Failed to open Android Studio: ${(error as Error).message}`);
+    process.exit(1);
+  }
 }
 
 switch (process.platform) {
   case "darwin":
-    // Open command sends an AppleEvent to launch the app and then exits immediately, so we can inherit the stdio.
-    openApp("open", ["-a", "Android Studio", projectPath], {
-      detached: false,
-      stdio: "inherit",
-    });
+    openApp("open", ["-a", "Android Studio", projectPath], true);
     break;
   case "linux": {
     const home = os.homedir();
-
     let studioSh: string | undefined;
 
     if (process.env.ANDROID_STUDIO) {
       studioSh = path.join(process.env.ANDROID_STUDIO, "bin", "studio.sh");
-      if (!fs.existsSync(studioSh)) {
+      if (!existsSync(studioSh)) {
         console.error(
           `Error: Android Studio not found at ${studioSh}.\n` +
             `Check that the ANDROID_STUDIO environment variable points to your Android Studio installation directory, ` +
@@ -51,43 +41,20 @@ switch (process.platform) {
       }
     } else {
       const possiblePaths = [
-        // Tarball install in home directory
         `${home}/android-studio/bin/studio.sh`,
-        // Common system-wide installs
         "/opt/android-studio/bin/studio.sh",
         "/usr/local/android-studio/bin/studio.sh",
-        // snap
         "/snap/android-studio/current/bin/studio.sh",
-        // TODO @behenate Install toolbox on Linux and check which is the correct path
-        // JetBrains Toolbox 2.x (flat layout)
         `${home}/.local/share/JetBrains/Toolbox/apps/android-studio/bin/studio.sh`,
-        // JetBrains Toolbox 2.x (with channel subdirectory still present)
         `${home}/.local/share/JetBrains/Toolbox/apps/android-studio/ch-0/bin/studio.sh`,
-        // Flatpak (user install)
         `${home}/.local/share/flatpak/app/com.google.AndroidStudio/current/active/files/extra/android-studio/bin/studio.sh`,
-        // Flatpak (system install)
         "/var/lib/flatpak/app/com.google.AndroidStudio/current/active/files/extra/android-studio/bin/studio.sh",
       ];
 
-      studioSh = possiblePaths.find((p) => fs.existsSync(p));
-
-      if (!studioSh) {
-        for (const bin of ["studio.sh", "android-studio", "studio"]) {
-          for (const lookup of [
-            ["which", bin],
-            ["sh", "-c", `command -v ${bin}`],
-          ]) {
-            const r = spawnSync(lookup[0], lookup.slice(1), { encoding: "utf8" });
-            if (r.status === 0 && r.stdout.trim()) {
-              studioSh = r.stdout.trim();
-              break;
-            }
-          }
-          if (studioSh) {
-            break;
-          }
-        }
-      }
+      studioSh =
+        possiblePaths.find((p) => existsSync(p)) ??
+        ["studio.sh", "android-studio", "studio"].map((bin) => Bun.which(bin)).find(Boolean) ??
+        undefined;
 
       if (!studioSh) {
         console.error(
@@ -98,7 +65,6 @@ switch (process.platform) {
         process.exit(1);
       }
     }
-    // On Linux we launch Android Studio directly (long-running process), so don't inherit stdio
     openApp(studioSh, [projectPath]);
     break;
   }
@@ -106,7 +72,7 @@ switch (process.platform) {
     const studioExe = process.env.ANDROID_STUDIO
       ? path.join(process.env.ANDROID_STUDIO, "bin", "studio64.exe")
       : path.join("C:", "Program Files", "Android", "Android Studio", "bin", "studio64.exe");
-    if (!fs.existsSync(studioExe)) {
+    if (!existsSync(studioExe)) {
       console.error(
         `Error: Android Studio not found at ${studioExe}.\n` +
           `Set the ANDROID_STUDIO environment variable to your Android Studio installation directory, ` +
@@ -114,7 +80,6 @@ switch (process.platform) {
       );
       process.exit(1);
     }
-    // On Windows we launch Android Studio directly (long-running process), so don't inherit stdio
     openApp(studioExe, [projectPath]);
     break;
   }

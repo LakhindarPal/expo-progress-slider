@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
-import { spawn } from "child_process";
-import path from "path";
+import path from "node:path";
 
 if (process.platform !== "darwin") {
   console.error(
@@ -9,10 +8,15 @@ if (process.platform !== "darwin") {
   process.exit(1);
 }
 
-const projectPath: string = path.join(process.cwd(), "example", "ios");
-const child = spawn("xed", [projectPath], { stdio: "inherit" });
+const projectPath = path.join(process.cwd(), "example", "ios");
 
-child.once("error", (error) => {
-  console.error(`Error: Failed to open Xcode: ${error.message}`);
+try {
+  Bun.spawn(["xed", projectPath], {
+    stdin: "inherit",
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+} catch (error) {
+  console.error(`Error: Failed to open Xcode: ${(error as Error).message}`);
   process.exit(1);
-});
+}

@@ -1,17 +1,16 @@
 #!/usr/bin/env bun
-import fs from "fs";
-import path from "path";
+import { existsSync } from "node:fs";
+import path from "node:path";
 
-import { spawnSyncWithAutoShell } from "./util.ts";
+import { resolveBin, runSync, SUBTARGETS } from "./util.ts";
 
-const SUBTARGETS: string[] = ["plugin", "cli", "utils", "scripts"];
-const args: string[] = process.argv.slice(2);
-const target: string | undefined = args[0];
+const args = process.argv.slice(2);
+const target = args[0];
 
 let tscArgs: string[];
-if (SUBTARGETS.includes(target)) {
+if (target && (SUBTARGETS as readonly string[]).includes(target)) {
   const targetDir = path.join(process.cwd(), target);
-  if (!fs.existsSync(path.join(targetDir, "tsconfig.json"))) {
+  if (!existsSync(path.join(targetDir, "tsconfig.json"))) {
     console.log(`tsconfig.json not found in ${target}, skipping build for ${target}`);
     process.exit(0);
   }
@@ -29,5 +28,4 @@ if (
   tscArgs.push("--watch");
 }
 
-const result = spawnSyncWithAutoShell("tsc", tscArgs, { stdio: "inherit" });
-process.exit(result.status ?? 0);
+process.exit(runSync([resolveBin("tsc"), ...tscArgs]));
